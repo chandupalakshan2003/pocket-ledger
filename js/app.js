@@ -12,6 +12,7 @@ const tot=ty=>sum(inP().filter(t=>t.type==ty),t=>t.amt);
 const spentToday=()=>sum(S.tx.filter(t=>t.type=='out'&&dl(t.d)=='Today'),t=>t.amt);
 const paid=x=>sum(x.paid,p=>p.amt),left=x=>x.amt-paid(x);
 const bal=()=>S.base+sum(S.tx,t=>t.type=='out'?-t.amt:t.amt)+sum(S.debts,x=>x.legacy?0:x.dir=='lent'?-x.amt+paid(x):x.amt-paid(x));
+const carry=()=>{const st=per()[0];return S.base+sum(S.tx.filter(t=>t.d<st),t=>t.type=='out'?-t.amt:t.amt)};
 const tc=t=>t.type=='adj'?(t.amt<0?'out':'in'):t.type,sg=t=>(t.type=='out'||t.amt<0)?'−':'+';
 const TT=['Pocket Ledger','Expenses','Debts','To buy','Settings','History'];
 const acc=(k,t,s,b)=>`<button class="acc ${S.open[k]?'on':''}" data-acc="${k}"><span>${t}</span><small>${s}</small><svg viewBox="0 0 24 24"><path d="M6 9l6 6 6-6"/></svg></button><div class="accb ${S.open[k]?'on':''}"><div>${b}</div></div>`;
@@ -24,10 +25,10 @@ $('#nav').insertAdjacentHTML('beforeend',['Home','Expenses','Debts','To buy'].ma
 const head=()=>'';const head0=()=>`<div class="top"><div><h1>${TT[S.tab]}</h1></div><div style="display:flex;gap:6px"><button class="pill" id="per">${pl()}</button><button class="pill" id="cur">${S.cur}</button></div></div>`;
 const txRow=t=>`<div class="sw" data-k="tx" data-id="${t.id}"><div class="bg"><i>Edit</i><i>Delete</i></div><div class="row"><span class="dot ${tc(t)}"></span><div><b>${sh(t.note||(t.type=='in'?'Income':'Expense'))}</b><small>${dl(t.d)}</small></div><em class="${tc(t)}">${sg(t)}${f(Math.abs(t.amt))}</em></div></div>`;
 const recent=()=>[...S.tx].sort((a,b)=>b.d-a.d).slice(0,3);
-function home(){const i=tot('in'),o=tot('out'),p=i?Math.round(o/i*100):0;
+function home(){const i=tot('in')+Math.max(carry(),0),o=tot('out'),p=i?Math.round(o/i*100):(o?100:0);
 return head()+`<div class="card gauge" id="gauge"><svg viewBox="0 0 240 130"><defs><linearGradient id="g" x1="0" x2="1"><stop offset="0" stop-color="#cfae6f"/><stop offset="1" stop-color="${p>100?'#e0866f':'#e8a98a'}"/></linearGradient></defs><path class="trk" d="M20 120A100 100 0 0 1 220 120" pathLength="100"/><path class="arc" id="arc" data-p="${Math.min(p,100)}" d="M20 120A100 100 0 0 1 220 120" pathLength="100"/></svg>
 <div class="mid"><div class="pct"><span data-n="${S.alt?Math.max(i-o,0):p}" data-s="${S.alt?'cur':'%'}">0</span></div><small>${S.alt?'left to spend':'of income spent'}</small></div>
-<div class="ends"><div><span class="lbl">Income</span><div class="sage serif" data-n="${i}" data-s="cur" style="font-size:20px">0</div></div><div><span class="lbl">Spent</span><div class="clay serif" data-n="${o}" data-s="cur" style="font-size:20px">0</div></div></div></div>
+<div class="ends"><div><span class="lbl">Available</span><div class="sage serif" data-n="${i}" data-s="cur" style="font-size:20px">0</div></div><div><span class="lbl">Spent</span><div class="clay serif" data-n="${o}" data-s="cur" style="font-size:20px">0</div></div></div></div>
 <div class="card" style="margin-bottom:6px"><span class="lbl">Balance right now</span><div class="big" data-n="${bal()}" data-s="cur">0</div><small class="lbl">Income, spending, loans and repayments together</small></div>
 <h2>Latest</h2>${recent().map(t=>`<div class="row mini"><span class="dot ${tc(t)}"></span><div><b>${sh(t.note||'Entry')}</b><small>${dl(t.d)}</small></div><em class="${tc(t)}">${sg(t)}${f(Math.abs(t.amt))}</em></div>`).join('')}`}
 function exp(){const l=[...S.tx].sort((a,b)=>b.d-a.d);
