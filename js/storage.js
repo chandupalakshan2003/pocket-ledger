@@ -6,5 +6,5 @@ const debts=(o.debts||[]).map(x=>{let p=x.payments&&x.payments.length?x.payments
 const buys=(o.wishlist||[]).map(w=>({id:nid(),name:w.name,est:+w.cost||0,done:w.bought?1:0,cost:+w.cost||0}));
 return{tx,debts,buys,base:+o.startingBalance||0,cur:'Rs.',legacy:{savings:o.savings,upcoming:o.upcoming,settings:o.settings}}}catch(e){return{}}}
 function loadSaved(){try{const r=localStorage.getItem(KEY);if(r)return JSON.parse(r)}catch(e){}return migrate()}
-function persist(){try{localStorage.setItem(KEY,JSON.stringify({tx:S.tx,debts:S.debts,buys:S.buys,cur:S.cur,start:S.start,base:S.base,hist:S.hist,closed:S.closed,hint:S.hint,legacy:S.legacy}))}catch(e){}}
+function persist(){try{localStorage.setItem(KEY,JSON.stringify({tx:S.tx,debts:S.debts,buys:S.buys,cur:S.cur,name:S.name,start:S.start,base:S.base,hist:S.hist,closed:S.closed,hint:S.hint,legacy:S.legacy}))}catch(e){}}
 if(navigator.storage&&navigator.storage.persist)navigator.storage.persist();
