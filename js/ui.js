@@ -1,21 +1,14 @@
 /* Pocket Ledger v1.2 – themes, round fan menu, profile photo. Loaded after app.js, before safe.js. */
 
 /* ---------- themes ---------- */
-const THEMES=[
-  ['classic','Classic',['#cfae6f','#060908'],['#8a6a1f','#f4efe3']],
-  ['ocean','Ocean',['#5cc8e8','#050b12'],['#0b78a0','#eaf4f8']],
-  ['rose','Rose',['#f08aa8','#0d070a'],['#b83a64','#fbeff2']],
-  ['violet','Violet',['#a995f0','#09070f'],['#5b43c4','#f1eefb']],
-  ['sunset','Sunset',['#ff9a52','#0f0805'],['#c4561a','#fbf0e6']]
-];
 function applyHand(){document.documentElement.dataset.hand=S.hand=='l'?'left':'right'}
 const lightMQ=window.matchMedia?matchMedia('(prefers-color-scheme: light)'):null;
-const isLight=()=>S.mode=='light'||(S.mode=='auto'&&!!lightMQ&&lightMQ.matches);
 function applyTheme(){
   const h=document.documentElement;
   applyHand();
-  h.dataset.theme=THEMES.some(t=>t[0]==S.theme)?S.theme:'classic';
-  h.dataset.mode=isLight()?'light':'dark';
+  const theme=themeChoice(S.theme);
+  h.dataset.theme=theme[0];
+  h.dataset.mode=themeMode(S.mode,theme,lightMQ?.matches);
   const bg=getComputedStyle(h).getPropertyValue('--bg').trim(),m=document.querySelector('meta[name=theme-color]');
   if(m&&bg)m.content=bg;
 }
@@ -45,21 +38,39 @@ const NAVI=[
   [5,'History','M12 7v5l3 2M21 12a9 9 0 11-18 0 9 9 0 0118 0z'],
   [4,'Settings','M20 21v-1a5 5 0 00-5-5H9a5 5 0 00-5 5v1M12 11a4 4 0 100-8 4 4 0 000 8z']
 ];
+const navIcon=path=>'<svg viewBox="0 0 24 24" aria-hidden="true"><path d="'+path+'"/></svg>';
 $('#app').insertAdjacentHTML('beforeend',
   '<div id="fm"><div id="fmd"></div><div id="fml">'+
   NAVI.map((n,i)=>'<button class="fi'+(n[0]=='add'?' add':'')+'" data-n="'+n[0]+'" style="--i:'+i+'"><span class="fl">'+n[1]+'</span><span class="fc"><svg viewBox="0 0 24 24"><path d="'+n[2]+'"/></svg></span></button>').join('')+
   '</div><button id="qadd" aria-label="Add"><svg viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></svg></button><button id="fmb" aria-label="Menu" aria-expanded="false">'+
   '<svg class="g" viewBox="0 0 24 24"><rect x="4" y="4" width="6.5" height="6.5" rx="1.8"/><rect x="13.5" y="4" width="6.5" height="6.5" rx="1.8"/><rect x="4" y="13.5" width="6.5" height="6.5" rx="1.8"/><rect x="13.5" y="13.5" width="6.5" height="6.5" rx="1.8"/></svg>'+
-  '<svg class="x" viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18"/></svg></button></div>');
+  '<svg class="x" viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18"/></svg></button>'+
+  '<nav id="navBar" aria-label="Main navigation">'+NAVI.map(([tab,label,path])=>
+    '<button class="nav-item" data-n="'+tab+'" aria-label="'+label+'">'+navIcon(path)+'<span>'+label+'</span></button>'
+  ).join('')+'<button class="nav-more" aria-label="More" aria-expanded="false">'+
+  navIcon('M4 4h5v5H4zM15 4h5v5h-5zM4 15h5v5H4zM15 15h5v5h-5z')+'<span>More</span></button></nav></div>');
 const fm=$('#fm');
-const setMenu=o=>{fm.classList.toggle('on',o);$('#fmb').setAttribute('aria-expanded',o?'true':'false')};
-$('#fmb').addEventListener('click',()=>{setMenu(!fm.classList.contains('on'));if(navigator.vibrate)navigator.vibrate(8)});
+const menuButtons=[$('#fmb'),$('.nav-more')];
+const setMenu=open=>{
+  fm.classList.toggle('on',open);
+  $('#fml').inert=!open;
+  menuButtons.forEach(button=>button.setAttribute('aria-expanded',String(open)));
+};
+setMenu(false);
+menuButtons.forEach(button=>button.addEventListener('click',()=>{
+  setMenu(!fm.classList.contains('on'));
+  if(navigator.vibrate)navigator.vibrate(8);
+}));
 $('#fmd').addEventListener('click',()=>setMenu(false));
-$('#qadd').addEventListener('click',()=>{setMenu(false);if(navigator.vibrate)navigator.vibrate(8);addNew()});
-$('#fml').addEventListener('click',e=>{
-  const b=e.target.closest('.fi');if(!b)return;
+document.addEventListener('keydown',e=>{
+  if(e.key!=='Escape'||!fm.classList.contains('on'))return;
   setMenu(false);
-  if(b.dataset.n=='add')return setTimeout(addNew,120);
+  menuButtons.find(button=>button.getClientRects().length)?.focus();
+});
+$('#qadd').addEventListener('click',()=>{setMenu(false);if(navigator.vibrate)navigator.vibrate(8);addNew()});
+fm.addEventListener('click',e=>{
+  const b=e.target.closest('button[data-n]');if(!b)return;
+  setMenu(false);
   const t=+b.dataset.n;
   if(t!=S.tab){if(t>3&&S.tab<=3)S.prev=S.tab;go(t)}
 });
@@ -68,9 +79,15 @@ $('#fml').addEventListener('click',e=>{
 const _cl=close;close=function(){_cl();$('#app').scrollTop=0};
 function uiSync(){
   $('#app').scrollTop=0;
-  const nd=dueN().length;$('#fmb').classList.toggle('bd',nd>0);
+  const nd=dueN().length;menuButtons.forEach(button=>button.classList.toggle('bd',nd>0));
+  $('.nav-more').classList.toggle('on',[3,4,5,6].includes(S.tab));
   if(S.tab==0&&nd)$('#main').insertAdjacentHTML('afterbegin','<button class="rmd" data-go="6"><b>'+nd+' reminder'+(nd>1?'s':'')+' due</b><span>Open Notes</span></button>');
-  document.querySelectorAll('.fi[data-n]').forEach(b=>b.classList.toggle('on',b.dataset.n==String(S.tab)));
+  fm.querySelectorAll('button[data-n]').forEach(button=>{
+    const active=Number(button.dataset.n)===S.tab;
+    button.classList.toggle('on',active);
+    if(active)button.setAttribute('aria-current','page');
+    else button.removeAttribute('aria-current');
+  });
   const v=$('#av');
   if(v){
     if(okPic(S.pic)&&S.tab==0){v.textContent='';v.style.backgroundImage='url("'+S.pic+'")';v.classList.add('pic')}
@@ -82,22 +99,42 @@ render=function(a){_rd2(a);uiSync()};
 
 /* ---------- Settings cards: Profile + Appearance ---------- */
 function xa(){
-  const card='<div class="card" style="margin-top:12px">',pic=okPic(S.pic),lt=isLight();
+  const card='<div class="card" style="margin-top:12px">',pic=okPic(S.pic);
   const ini=S.name?S.name.trim().charAt(0).toUpperCase():'👤';
-  const cur=THEMES.find(t=>t[0]==S.theme)||THEMES[0];
+  const cur=themeChoice(S.theme);
   return card+'<span class="lbl">Profile</span><div class="pfr"><div class="pfa"'+(pic?' style="background-image:url(\''+S.pic+'\');color:transparent"':'')+'>'+sh(ini)+'</div>'+
     '<div style="display:flex;gap:8px;flex-wrap:wrap"><button class="btn ghost" id="pfPick">'+(pic?'Change photo':'Add photo')+'</button>'+(pic?'<button class="btn ghost" id="pfDel">Remove</button>':'')+'</div></div>'+
     '<input type="file" id="pf" accept="image/*" hidden><p class="lbl" style="margin-top:10px">Your photo stays on this phone.</p></div>'+
     card+'<span class="lbl">Appearance</span><div class="seg" style="margin:10px 0 4px">'+
-    [['auto','Auto'],['light','Light'],['dark','Dark']].map(k=>'<button data-md="'+k[0]+'" class="'+(S.mode==k[0]?'on':'')+'">'+k[1]+'</button>').join('')+'</div>'+
-    '<div class="thm">'+THEMES.map(t=>{const c=lt?t[3]:t[2];return '<button data-th="'+t[0]+'" class="'+(S.theme==t[0]?'on':'')+'" aria-label="'+t[1]+'" style="background:linear-gradient(135deg,'+c[0]+' 50%,'+c[1]+' 50%)"></button>'}).join('')+'</div>'+
+    [['theme','Theme'],['auto','Auto'],['light','Light'],['dark','Dark']].map(k=>'<button data-md="'+k[0]+'" class="'+(S.mode==k[0]?'on':'')+'">'+k[1]+'</button>').join('')+'</div>'+
+    '<div class="thm" role="group" aria-label="Theme">'+THEMES.map(([id,name])=>{
+      return '<button type="button" data-th="'+id+'" aria-pressed="'+(cur[0]===id)+'"><i aria-hidden="true" data-palette="'+id+'"></i>'+name+'</button>';
+    }).join('')+'</div>'+
+    '<span class="lbl" style="display:block;margin-top:14px">Navigation style</span>'+
+    '<div class="thm nav-choices" role="group" aria-label="Navigation style">'+NAV_STYLES.map(([id,name])=>
+      '<button type="button" data-nav-choice="'+id+'" aria-pressed="'+(navStyle(S.nav)===id)+'">'+name+'</button>'
+    ).join('')+'</div>'+
     '<span class="lbl" style="display:block;margin-top:14px">Buttons on the</span><div class="seg" style="margin:8px 0 4px"><button data-hd="l" class="'+(S.hand=='l'?'on':'')+'">Left</button><button data-hd="r" class="'+(S.hand!='l'?'on':'')+'">Right</button></div><p class="lbl">Theme: '+sh(cur[1])+(S.mode=='auto'?' · follows your phone’s light/dark setting':'')+'</p></div>';
 }
 document.addEventListener('click',e=>{
   const t=e.target,id0=t.id;
+  const navChoice=t.closest('button[data-nav-choice]');
   if(id0=='pfPick')$('#pf').click();
   else if(id0=='pfDel'){S.pic='';persist();render()}
-  else if(t.dataset&&t.dataset.th){S.theme=t.dataset.th;applyTheme();persist();render()}
+  else if(navChoice){
+    S.nav=navStyle(navChoice.dataset.navChoice);
+    document.documentElement.dataset.nav=S.nav;
+    setMenu(false);
+    persist();
+    document.querySelectorAll('[data-nav-choice]').forEach(button=>
+      button.setAttribute('aria-pressed',String(button===navChoice)));
+  }
+  else if(t.closest('button[data-th]')){
+    S.theme=t.closest('button[data-th]').dataset.th;
+    S.mode='theme';
+    applyTheme();persist();render();
+    document.querySelector('button[data-th="'+S.theme+'"]')?.focus({preventScroll:true});
+  }
   else if(t.dataset&&t.dataset.hd){S.hand=t.dataset.hd;applyHand();persist();render()}
   else if(t.closest&&t.closest('[data-go]')){go(+t.closest('[data-go]').dataset.go)}
   else if(t.dataset&&t.dataset.md){S.mode=t.dataset.md;applyTheme();persist();render()}
