@@ -4,7 +4,7 @@
 /* ---------- backup ---------- */
 function bkObj(){
   return {app:'pocket-ledger',v:self.APP_VER,tx:S.tx,debts:S.debts,buys:S.buys,cur:S.cur,name:S.name,
-    start:S.start,base:S.base,hist:S.hist,closed:S.closed,legacy:S.legacy};
+    start:S.start,base:S.base,hist:S.hist,closed:S.closed,legacy:S.legacy,pic:S.pic};
 }
 function bkDone(){
   S.bk=Date.now();S.bkz=0;persist();hideBnr();toast('Backup saved');
@@ -58,9 +58,11 @@ function cleanBackup(o){
     if(/^\d{1,16}$/.test(k)&&o.hist[k]&&typeof o.hist[k]=='object')hist[k]={i:n(o.hist[k].i),o:n(o.hist[k].o)};
   });
   const st=Math.round(n(o.start,1));
-  return {tx,debts,buys,hist,closed:A(o.closed,600).map(v=>n(v)),base:n(o.base),
+  const out={tx,debts,buys,hist,closed:A(o.closed,600).map(v=>n(v)),base:n(o.base),
     cur:cl(o.cur),name:s(o.name,20),start:st>=1&&st<=31?st:1,
     legacy:o.legacy&&typeof o.legacy=='object'?o.legacy:undefined};
+  if(okPic(o.pic))out.pic=o.pic;
+  return out;
 }
 
 /* ---------- safe-guard UI pieces ---------- */
@@ -206,7 +208,7 @@ function xs(){
   const ok=canLock(),ago0=S.bk?Math.floor((Date.now()-S.bk)/864e5):-1;
   const last=ago0<0?'never':ago0==0?'today':ago0+' day'+(ago0>1?'s':'')+' ago';
   const card='<div class="card" style="margin-top:12px">';
-  return card+'<span class="lbl">App lock</span>'+
+  return (window.xa?xa():'')+card+'<span class="lbl">App lock</span>'+
     (ok?'<p class="lbl" style="margin:6px 0 10px">'+(S.lock?'On. Asks for your PIN when you open the app or return after a short break.':'Ask for a 4-digit PIN when the app opens.')+'</p>'+
       (S.lock?'<div style="display:flex;gap:8px"><button class="btn ghost" id="lkChg">Change PIN</button><button class="btn ghost" id="lkOff">Turn off</button></div>':'<button class="btn" id="lkOn">Turn on app lock</button>'):
       '<p class="lbl" style="margin-top:6px">App lock isn’t available in this browser.</p>')+
@@ -255,6 +257,8 @@ function nudge(){
 }
 function start(){
   if(HAD&&!S.onb)S.onb=1;
+  if(!HAD&&!S.onb)S.mode='auto';
+  applyTheme();
   const q=[];
   if(S.lock&&!canLock())S.lock=null;
   if(S.lock)q.push(lockStep);

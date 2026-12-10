@@ -1,7 +1,7 @@
 const $=s=>document.querySelector(s),D=864e5,sum=(a,f)=>a.reduce((s,x)=>s+f(x),0);
 const id=()=>Date.now()*1000+Math.floor(Math.random()*1000),ago=n=>Date.now()-Math.min(n,new Date().getDate()-1)*D;
 const cl=v=>String(v||'').replace(/[<>&"'`\s]/g,'').slice(0,5)||'Rs.';
-const S=Object.assign({cur:'Rs.',name:'',mo:0,start:1,tab:0,seg:'lent',alt:0,open:{},hint:1,prev:0,tx:[],debts:[],buys:[],base:0,hist:{},closed:[],onb:0,pol:0,seen:'',lock:null,bk:0,bkd:7,bkz:0},loadSaved());
+const S=Object.assign({cur:'Rs.',name:'',mo:0,start:1,tab:0,seg:'lent',alt:0,open:{},hint:1,prev:0,tx:[],debts:[],buys:[],base:0,hist:{},closed:[],onb:0,pol:0,seen:'',lock:null,bk:0,bkd:7,bkz:0,theme:'classic',mode:'dark',pic:''},loadSaved());
 if(S.cur=='LKR')S.cur='Rs.';S.cur=cl(S.cur);
 const f=n=>S.cur+(S.cur.length>1?' ':'')+(+n).toLocaleString('en',{maximumFractionDigits:2});
 const dl=d=>{const n=Math.round((new Date().setHours(0,0,0,0)-new Date(d).setHours(0,0,0,0))/D);return n==0?'Today':n==1?'Yesterday':new Date(d).toLocaleDateString('en',{day:'numeric',month:'short'})};
@@ -54,7 +54,7 @@ const lg=rows.length?rows.map(([k,v])=>`<div class="lg"><i style="background:${c
 return head()+`<div class="card bal"><div class="balh"><div class="msw"><select id="moS" aria-label="Month">${[0,1,2].map(k=>`<option value="${k}" ${k==q?'selected':''}>${k==0?'This month':k==1?'Last month':plO(2)}</option>`).join('')}</select><svg viewBox="0 0 24 24"><path d="M6 9l6 6 6-6"/></svg></div><span class="lbl">${plO(q)}</span></div>
 <span class="lbl">Available balance</span><div class="big bigl" data-n="${b}" data-s="cur">0</div>
 <div class="spl"><span class="lbl">Spent ${q?'that month':'so far'}</span><span class="serif clay" style="font-size:19px" data-n="${o}" data-s="cur">0</span></div></div>
-<div class="card gauge" id="gauge"><svg viewBox="0 0 240 130"><defs><linearGradient id="g" x1="0" x2="1"><stop offset="0" stop-color="#cfae6f"/><stop offset="1" stop-color="${p>100?'#e0866f':'#e8a98a'}"/></linearGradient></defs><path class="trk" d="M20 120A100 100 0 0 1 220 120" pathLength="100"/><path class="arc" id="arc" data-p="${Math.min(p,100)}" d="M20 120A100 100 0 0 1 220 120" pathLength="100"/></svg>
+<div class="card gauge" id="gauge"><svg viewBox="0 0 240 130"><defs><linearGradient id="g" x1="0" x2="1"><stop offset="0" style="stop-color:var(--brass)"/><stop offset="1" style="stop-color:var(--clay)"/></linearGradient></defs><path class="trk" d="M20 120A100 100 0 0 1 220 120" pathLength="100"/><path class="arc" id="arc" data-p="${Math.min(p,100)}" d="M20 120A100 100 0 0 1 220 120" pathLength="100"/></svg>
 <div class="mid"><div class="pct"><span data-fit=".5" data-n="${S.alt?Math.max(i-o,0):p}" data-s="${S.alt?'cur':'%'}">0</span></div><small>${S.alt?'left to spend':'of income spent'}</small></div>
 <div class="ends"><div><span class="lbl">Total this month</span><div class="brass serif" data-n="${i}" data-s="cur" style="font-size:17px">0</div></div><div><span class="lbl">Spent</span><div class="clay serif" data-n="${o}" data-s="cur" style="font-size:17px">0</div></div></div></div>
 <div class="card ov"><div class="ovh"><b>Spending overview</b><small class="lbl">By category</small></div><div class="ovb"><div class="dwrap"><svg viewBox="0 0 120 120"><circle class="rg" cx="60" cy="60" r="44"/>${segs}</svg><div class="dctr"><span data-fit=".52" data-n="${T}" data-s="cur">0</span><small>Total spent</small></div></div><div class="lgs">${lg}</div></div></div>
