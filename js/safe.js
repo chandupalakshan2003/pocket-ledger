@@ -4,7 +4,7 @@
 /* ---------- backup ---------- */
 function bkObj(){
   return {app:'pocket-ledger',v:self.APP_VER,tx:S.tx,debts:S.debts,buys:S.buys,cur:S.cur,name:S.name,
-    start:S.start,base:S.base,hist:S.hist,closed:S.closed,legacy:S.legacy,pic:S.pic};
+    start:S.start,base:S.base,hist:S.hist,closed:S.closed,legacy:S.legacy,pic:S.pic,sb:S.sb,split:S.split};
 }
 function bkDone(){
   S.bk=Date.now();S.bkz=0;persist();hideBnr();toast('Backup saved');
@@ -40,15 +40,18 @@ function cleanBackup(o){
   const A=(a,m)=>Array.isArray(a)?a.slice(0,m):[];
   const CN=CATS.map(c=>c[0]);
   const tx=A(o.tx,5e4).map(t=>{
-    if(!t||typeof t!='object'||!['in','out','adj'].includes(t.type))return null;
+    if(!t||typeof t!='object'||!['in','out','adj','xf'].includes(t.type))return null;
     const r={id:n(t.id,id()),type:t.type,amt:n(t.amt),note:s(t.note,60),d:n(t.d,Date.now())};
     if(t.type=='out'&&CN.includes(t.cat))r.cat=t.cat;
+    if(t.acc=='b'||t.acc=='c')r.acc=t.acc;
+    if(t.type=='xf')r.to=t.to=='b'?'b':'c';
     return r;
   }).filter(Boolean);
   const debts=A(o.debts,5e3).map(x=>{
     if(!x||typeof x!='object')return null;
     const r={id:n(x.id,id()),dir:x.dir=='borrowed'?'borrowed':'lent',who:s(x.who,40),amt:n(x.amt),d:n(x.d,Date.now()),
-      paid:A(x.paid,1e3).map(p=>({amt:n(p&&p.amt),d:n(p&&p.d,Date.now())}))};
+      paid:A(x.paid,1e3).map(p=>{const q={amt:n(p&&p.amt),d:n(p&&p.d,Date.now())};if(p&&(p.acc=='b'||p.acc=='c'))q.acc=p.acc;return q})};
+    if(x.acc=='b'||x.acc=='c')r.acc=x.acc;
     if(x.legacy)r.legacy=1;
     return r;
   }).filter(Boolean);
@@ -58,7 +61,7 @@ function cleanBackup(o){
     if(/^\d{1,16}$/.test(k)&&o.hist[k]&&typeof o.hist[k]=='object')hist[k]={i:n(o.hist[k].i),o:n(o.hist[k].o)};
   });
   const st=Math.round(n(o.start,1));
-  const out={tx,debts,buys,hist,closed:A(o.closed,600).map(v=>n(v)),base:n(o.base),
+  const out={tx,debts,buys,hist,closed:A(o.closed,600).map(v=>n(v)),base:n(o.base),sb:n(o.sb),split:o.split?1:0,
     cur:cl(o.cur),name:s(o.name,20),start:st>=1&&st<=31?st:1,
     legacy:o.legacy&&typeof o.legacy=='object'?o.legacy:undefined};
   if(okPic(o.pic))out.pic=o.pic;
@@ -256,6 +259,7 @@ function nudge(){
   showBnr(S.bk?'Last backup was '+d+' day'+(d==1?'':'s')+' ago':'No backup saved yet','Back up',saveBackup,'Later',()=>{S.bkz=Date.now()+2*864e5;persist();hideBnr()});
 }
 function start(){
+  compact();
   if(HAD&&!S.onb)S.onb=1;
   if(!HAD&&!S.onb)S.mode='auto';
   applyTheme();

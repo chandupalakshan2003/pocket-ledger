@@ -83,7 +83,7 @@ function xa(){
     '<input type="file" id="pf" accept="image/*" hidden><p class="lbl" style="margin-top:10px">Your photo stays on this phone.</p></div>'+
     card+'<span class="lbl">Appearance</span><div class="seg" style="margin:10px 0 4px">'+
     [['auto','Auto'],['light','Light'],['dark','Dark']].map(k=>'<button data-md="'+k[0]+'" class="'+(S.mode==k[0]?'on':'')+'">'+k[1]+'</button>').join('')+'</div>'+
-    '<div class="sw">'+THEMES.map(t=>{const c=lt?t[3]:t[2];return '<button data-th="'+t[0]+'" class="'+(S.theme==t[0]?'on':'')+'" aria-label="'+t[1]+'" style="background:linear-gradient(135deg,'+c[0]+' 50%,'+c[1]+' 50%)"></button>'}).join('')+'</div>'+
+    '<div class="thm">'+THEMES.map(t=>{const c=lt?t[3]:t[2];return '<button data-th="'+t[0]+'" class="'+(S.theme==t[0]?'on':'')+'" aria-label="'+t[1]+'" style="background:linear-gradient(135deg,'+c[0]+' 50%,'+c[1]+' 50%)"></button>'}).join('')+'</div>'+
     '<p class="lbl">Theme: '+sh(cur[1])+(S.mode=='auto'?' · follows your phone’s light/dark setting':'')+'</p></div>';
 }
 document.addEventListener('click',e=>{

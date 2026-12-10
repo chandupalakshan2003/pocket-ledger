@@ -198,9 +198,46 @@ nav,#per,#gear{display:none!important}
 #av.pic{background-size:cover;background-position:center;color:transparent}
 .pfr{display:flex;align-items:center;gap:14px;margin-top:10px}
 .pfa{flex:none;width:64px;height:64px;border-radius:50%;display:grid;place-items:center;background:linear-gradient(145deg,var(--a1),var(--a2));color:var(--on);font:600 26px Fraunces,Georgia,serif;background-size:cover;background-position:center}
-.sw{display:flex;gap:12px;flex-wrap:wrap;margin:10px 0 4px}
-.sw button{width:44px;height:44px;border-radius:50%;border:2px solid var(--bd);cursor:pointer;padding:0;position:relative;overflow:hidden}
-.sw button.on{border-color:var(--ink);box-shadow:0 0 0 3px rgba(var(--ar),.35)}
-.sw+.lbl{margin-top:6px}
+.thm{display:flex;gap:12px;flex-wrap:wrap;margin:10px 0 4px}
+.thm button{width:44px;height:44px;border-radius:50%;border:2px solid var(--bd);cursor:pointer;padding:0;position:relative;overflow:hidden}
+.thm button.on{border-color:var(--ink);box-shadow:0 0 0 3px rgba(var(--ar),.35)}
+.thm+.lbl{margin-top:6px}
 
 html[data-mode=light] .dwrap svg{filter:drop-shadow(0 4px 6px rgba(40,50,45,.22))}
+
+/* ===== v1.3 accounts, transfers, dates ===== */
+.dot.xf{background:var(--mut)}em.xf{color:var(--mut)}
+.bcs{display:flex;gap:8px;margin:2px 0 4px}
+.bcs span{flex:1;display:flex;justify-content:space-between;align-items:baseline;gap:6px;padding:7px 11px;border-radius:12px;background:var(--gl);border:1px solid var(--bd);min-width:0}
+.bcs i{font-style:normal;font-size:12px;color:var(--mut)}.bcs b{font:600 13.5px Manrope,sans-serif;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.xtra{margin:2px 0 8px}.xtra .seg{margin-bottom:6px}
+.sl{font-size:12px;color:var(--mut);margin:8px 2px 5px}
+#sheet input[type=date]{width:100%;background:var(--gl);border:1px solid var(--bd);border-radius:14px;padding:12px 14px;color:var(--ink);font:500 15px Manrope,sans-serif;outline:none;margin:0 0 6px}
+.opts{display:grid;gap:8px;margin-top:10px}
+.opt{text-align:left;background:var(--gl);border:1.5px solid var(--bd);border-radius:14px;padding:12px 14px;color:var(--ink);font-family:inherit;cursor:pointer}
+.opt b{display:block;font-weight:600;font-size:14.5px}.opt small{display:block;color:var(--mut);font-size:12px;margin-top:2px;font-weight:500}
+.opt.on{border-color:var(--brass);background:rgba(var(--ar),.12)}
+
+/* compact entry sheet on shorter phones so Save stays reachable */
+@media (max-height:780px){
+ #sheet h1{font-size:19px!important}
+ #sheet .seg{margin-top:8px!important;margin-bottom:8px}
+ #sheet .amt{font-size:36px;margin:0 0 2px}
+ #sheet input[type=text],#sheet select,#sheet input[type=date]{padding:9px 12px;margin-bottom:6px}
+ .xtra{margin:0 0 4px}.sl{margin:4px 2px 3px}
+ .pad{gap:6px;margin-bottom:8px}
+ .pad button{padding:9px 0;font-size:19px;border-radius:13px}
+ #sheet .btn{padding:12px}
+}
+@media (max-height:700px){
+ #sheet h1{font-size:16px!important;margin:2px 0 0!important}
+ #sheet .seg{margin-top:4px!important;margin-bottom:4px}
+ #sheet .seg button{padding:7px}
+ #sheet .amt{font-size:30px;margin:0}
+ #sheet .err{min-height:0}
+ #sheet input[type=text],#sheet select,#sheet input[type=date]{padding:7px 12px;margin:3px 0}
+ .sl{margin:2px 2px 1px;font-size:11.5px}
+ .pad{gap:5px;margin-bottom:6px}
+ .pad button{padding:5px 0;font-size:17px}
+ #sheet .btn{padding:10px}
+}
