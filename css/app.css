@@ -565,3 +565,31 @@ html[data-nav=edge][data-hand=left] :is(#main,#hd){padding-left:calc(var(--rail-
 @media (min-width:700px) and (max-width:850px){
   html[data-nav=edge] #main[data-tab="0"]{grid-template-columns:minmax(0,1fr)}
 }
+
+.plan h2{margin:0 0 10px}
+.plan p,.plan-row{margin:8px 0}
+.plan-row{display:flex;align-items:center;flex-wrap:wrap;gap:6px}
+.plan-row>span{flex:1;min-width:125px;overflow-wrap:anywhere}
+.plan-row small{display:block;color:var(--mut)}
+.plan-row progress{display:block;width:100%;height:7px;accent-color:var(--brass);margin-top:4px}
+.plan-form{display:grid;gap:8px;margin-bottom:12px}
+.plan-form label{display:block;min-width:0;font-size:13px;color:var(--mut)}
+.plan-form input,.plan-form select,.plan-form textarea{
+  display:block;width:100%;min-width:0;margin:4px 0 0;padding:8px 10px;border:1px solid var(--bd);border-radius:10px;
+  background:var(--gl);color:var(--ink);font:inherit;
+}
+.plan-pair{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
+.receipt-preview{max-width:100%;max-height:220px;object-fit:contain}
+.row [data-plan^="split:"]{flex:none;padding-inline:8px}
+#entryMatches{overflow-wrap:anywhere}
+#entryMatches .row{gap:7px}
+#printEntries{display:none}
+@media print{
+  html,body{height:auto;padding:0;background:#fff!important;color:#000}
+  body:has(#printEntries) > :not(#printEntries){display:none!important}
+  #printEntries{display:block;color:#111}
+  #printEntries table{width:100%;border-collapse:collapse}
+  #printEntries th,#printEntries td{padding:5px;border:1px solid #aaa;text-align:left;overflow-wrap:anywhere}
+  #printEntries thead{display:table-header-group}
+  #printEntries tr{break-inside:avoid}
+}

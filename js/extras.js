@@ -59,7 +59,7 @@ document.addEventListener('click',e=>{
 /* =================== INSIGHTS =================== */
 const WD=['Sundays','Mondays','Tuesdays','Wednesdays','Thursdays','Fridays','Saturdays'];
 const pc=(a,b)=>b?Math.round((a-b)/b*100):0;
-function catMap(l){const m={};l.forEach(t=>{const k=ck(t);m[k]=(m[k]||0)+t.amt});return m}
+function catMap(l){const m=Object.create(null);l.forEach(t=>{const k=ck(t);m[k]=(m[k]||0)+t.amt});return m}
 function insv(){
   const[a,b]=per(),now=Date.now(),days=Math.max(1,Math.ceil((now-a)/D)),tot=Math.max(days,Math.ceil((b+1-a)/D));
   const cur=inO(0).filter(t=>t.type=='out'),prv=inO(1).filter(t=>t.type=='out'),lastA=perO(1)[0];
@@ -80,9 +80,9 @@ function insv(){
   const bl=bal();
   if(avg>0&&bl>0){const dl2=Math.floor(bl/avg);L1.push(dl2>=tot-days?'Your balance covers the rest of this month at the current pace.':'At the current pace your balance lasts about <b>'+dl2+' more day'+(dl2==1?'':'s')+'</b>.')}
   else if(bl<=0)L1.push('Your balance is <b>'+f(Math.round(bl))+'</b>. Spending is ahead of what you have recorded.');
-  if(keys.length)L1.push('<b>'+keys[0]+'</b> is your largest category at <b>'+Math.round(C0[keys[0]]/sp*100)+'%</b> ('+f(C0[keys[0]])+').');
+  if(keys.length)L1.push('<b>'+sh(keys[0])+'</b> is your largest category at <b>'+Math.round(C0[keys[0]]/sp*100)+'%</b> ('+f(C0[keys[0]])+').');
   let mv=null;keys.forEach(k=>{if(C1[k]>0){const p=pc(C0[k],C1[k]);if(Math.abs(p)>=15&&C0[k]-C1[k]!=0&&(!mv||Math.abs(C0[k]-C1[k])>Math.abs(C0[mv]-C1[mv])))mv=k}});
-  if(mv)L1.push('<b>'+mv+'</b> is '+(C0[mv]>C1[mv]?'up':'down')+' <b>'+Math.abs(pc(C0[mv],C1[mv]))+'%</b> compared with the same point last month.');
+  if(mv)L1.push('<b>'+sh(mv)+'</b> is '+(C0[mv]>C1[mv]?'up':'down')+' <b>'+Math.abs(pc(C0[mv],C1[mv]))+'%</b> compared with the same point last month.');
   const big=cur.slice().sort((x,y)=>y.amt-x.amt)[0];
   if(big)L1.push('Largest expense: <b>'+f(big.amt)+'</b>'+(big.note?' ('+sh(big.note)+')':'')+' on '+(['Today','Yesterday'].includes(dl(big.d))?dl(big.d).toLowerCase():dl(big.d))+'.');
   const st=spentToday();if(st>0)L1.push('Today you have spent '+f(st)+', against a daily average of '+f(Math.round(avg))+'.');
@@ -102,7 +102,7 @@ function insv(){
   h+=card('Daily spending','Dashed line = average',sv);
   /* categories vs last month */
   const mxc=Math.max(...keys.map(k=>Math.max(C0[k],C1[k]||0)),1);
-  h+=card('Categories','vs same point last month','<div class="icl">'+keys.map(k=>'<div class="icr"><div class="icn"><span><i style="background:'+cc(k)+'"></i>'+k+'</span><b>'+f(C0[k])+'</b></div><div class="ibr"><i style="width:'+(C0[k]/mxc*100).toFixed(1)+'%;background:'+cc(k)+'"></i></div><div class="ibr p"><i style="width:'+((C1[k]||0)/mxc*100).toFixed(1)+'%"></i></div></div>').join('')+'</div><p class="lbl" style="margin-top:8px">Thick bar: this month. Thin bar: last month.</p>');
+  h+=card('Categories','vs same point last month','<div class="icl">'+keys.map(k=>'<div class="icr"><div class="icn"><span><i style="background:'+cc(k)+'"></i>'+sh(k)+'</span><b>'+f(C0[k])+'</b></div><div class="ibr"><i style="width:'+(C0[k]/mxc*100).toFixed(1)+'%;background:'+cc(k)+'"></i></div><div class="ibr p"><i style="width:'+((C1[k]||0)/mxc*100).toFixed(1)+'%"></i></div></div>').join('')+'</div><p class="lbl" style="margin-top:8px">Thick bar: this month. Thin bar: last month.</p>');
   /* 6 months */
   const ms=[5,4,3,2,1,0].map(o=>({l:perO(o)[2].toLocaleDateString('en',{month:'short'}),i:totO('in',o),o:totO('out',o)}));
   const mm=Math.max(...ms.map(m=>Math.max(m.i,m.o)),1);

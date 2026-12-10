@@ -86,19 +86,19 @@ function newEntry(a,t,s,cv){
     toast('Transfer saved');return;
   }
   const e={id:id(),type:s=='Income'?'in':'out',amt:a,note:t,d:dateFrom(C.dv)};
-  if(s!='Income'){e.cat=cv;S.lc=cv}
+  e.cat=cv;if(s!='Income')S.lc=cv;if(C.receiptData)e.receipt=C.receiptData;
   const ac=accOf();if(ac){e.acc=ac;S.la=C.av}
-  S.tx.unshift(e);toast(s+' added');
+  S.tx.unshift(e);toast(budgetAlert(e)||s+' added');
 }
 function editEntry(x){
   open({title:'Edit entry',seg:['Expense','Income'],sv:x.type=='in'?'Income':'Expense',amt:x.amt,text:x.note,ph:'What for? (optional)',cats:1,cv:x.cat||'Other',
-    cta:'Save changes',dt:1,dv:ymd(x.d),acc:1,av:x.acc=='b'?'Bank':'Cash',
+    cta:'Save changes',dt:1,dv:ymd(x.d),receipt:1,receiptData:x.receipt,acc:1,av:x.acc=='b'?'Bank':'Cash',
     ok:(a,t,s,tv,cv)=>{
       x.amt=a;x.note=t;x.type=s=='Income'?'in':'out';
-      if(x.type=='out')x.cat=cv;else delete x.cat;
+      x.cat=cv;if(C.receiptData)x.receipt=C.receiptData;else delete x.receipt;
       x.d=dateFrom(C.dv,x.d);
       const ac=accOf();if(ac)x.acc=ac;
-      toast('Entry updated');
+      toast(budgetAlert(x)||'Entry updated');
     }});
 }
 
