@@ -4,7 +4,7 @@
 /* ---------- backup ---------- */
 function bkObj(){
   return {app:'pocket-ledger',v:self.APP_VER,tx:S.tx,debts:S.debts,buys:S.buys,cur:S.cur,name:S.name,
-    start:S.start,base:S.base,hist:S.hist,closed:S.closed,legacy:S.legacy,pic:S.pic,sb:S.sb,split:S.split};
+    start:S.start,base:S.base,hist:S.hist,closed:S.closed,legacy:S.legacy,pic:S.pic,sb:S.sb,split:S.split,notes:S.notes};
 }
 function bkDone(){
   S.bk=Date.now();S.bkz=0;persist();hideBnr();toast('Backup saved');
@@ -65,6 +65,7 @@ function cleanBackup(o){
     cur:cl(o.cur),name:s(o.name,20),start:st>=1&&st<=31?st:1,
     legacy:o.legacy&&typeof o.legacy=='object'?o.legacy:undefined};
   if(okPic(o.pic))out.pic=o.pic;
+  if(Array.isArray(o.notes))out.notes=A(o.notes,2e3).map(x=>x&&typeof x=='object'?{id:n(x.id,id()),t:s(x.t,200),due:n(x.due),done:x.done?1:0,c:n(x.c,Date.now())}:null).filter(x=>x&&x.t);
   return out;
 }
 
@@ -191,7 +192,7 @@ function onboard(done){
 }
 function policy(done){
   gate('<div class="gh"><b class="gt">Privacy Policy</b><p class="lbl">Please read and accept to continue.</p></div>'+
-    '<ul class="gl"><li>Your data stays on your phone. No account, no ads, no tracking.</li><li>I never see, collect or sell your money data.</li><li>Backups are files you save yourself.</li></ul>'+
+    '<ul class="gl"><li>Your data is stored only on your device. There is no account, advertising or tracking.</li><li>The developer does not collect, access or sell your data.</li><li>Backups are files that you create and store yourself.</li></ul>'+
     '<p class="lbl gp">Read the full '+POL+'.</p>'+
     '<button class="btn" data-a="ok">Accept and continue</button><button class="btn ghost" data-a="no">Not now</button>');
   acts={ok:()=>{S.pol=self.POLICY_VER;persist();done()},no:()=>{

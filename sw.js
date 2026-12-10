@@ -1,7 +1,7 @@
 // Releases: change the version in js/version.js only. That file is checked for changes too, so phones notice the update.
 importScripts('js/version.js');
 const C='pocket-ledger-'+self.APP_VER,F='pl-fonts';
-const A=['./','index.html','privacy.html','css/app.css','css/bg.svg','js/version.js','js/boot.js','js/storage.js','js/app.js','js/money.js','js/ui.js','js/safe.js','manifest.json','icon.svg','icon-192.png','icon-512.png'];
+const A=['./','index.html','privacy.html','css/app.css','css/bg.svg','js/version.js','js/boot.js','js/storage.js','js/app.js','js/money.js','js/extras.js','js/ui.js','js/safe.js','manifest.json','icon.svg','icon-192.png','icon-512.png'];
 self.addEventListener('install',e=>{
   e.waitUntil(caches.open(C).then(c=>Promise.all(A.map(u=>fetch(new Request(u,{cache:'reload'})).then(r=>r.ok?c.put(u,r):0).catch(()=>0)))).then(()=>self.skipWaiting()));
 });
