@@ -12,15 +12,6 @@ const THEMES=[
   ['sunset-glow','Sunset Glow','dark']
 ];
 const retiredThemes={ocean:'arctic',rose:'ivory',violet:'midnight-glass',sunset:'sunset-glow'};
-const NAV_STYLES=[
-  ['dock','Dock Navigator'],
-  ['pill','Slide Pill Navigator'],
-  ['arc','Arc Floating Navigator'],
-  ['edge','Vertical Edge Navigator'],
-  ['fan','Floating Menu']
-];
-const navStyle=id=>NAV_STYLES.some(([key])=>key===id)?id:'dock';
-document.documentElement.dataset.nav='dock';
 const themeChoice=id=>THEMES.find(t=>t[0]===id||t[0]===retiredThemes[id])||THEMES[0];
 function themeMode(mode,theme,systemLight){
   if(mode==='auto')return systemLight?'light':'dark';
@@ -32,8 +23,7 @@ try{
   const o=JSON.parse(localStorage.getItem('pocket_ledger_v2')||'null'),h=document.documentElement;
   const th=themeChoice(o?.theme);
   const md=o?o.mode||'dark':'auto';
-  h.dataset.theme=th[0];h.dataset.hand=o&&o.hand=='l'?'left':'right';
-  h.dataset.nav=navStyle(o?.nav);
+  h.dataset.theme=th[0];;
   h.dataset.mode=themeMode(md,th,md==='auto'&&matchMedia('(prefers-color-scheme: light)').matches);
 }catch(e){}
 /* Starts the service worker, shows the "new version" pill, and loads fonts without blocking the first paint. */

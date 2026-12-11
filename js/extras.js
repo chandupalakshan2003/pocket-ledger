@@ -65,33 +65,14 @@ function insv(){
   const cur=inO(0).filter(t=>t.type=='out'),prv=inO(1).filter(t=>t.type=='out'),lastA=perO(1)[0];
   const card=(t,s,h)=>'<div class="card ic"><div class="ovh"><b>'+t+'</b><small class="lbl">'+s+'</small></div>'+h+'</div>';
   if(!cur.length&&!prv.length)return '<div class="card"><b>No insights yet</b><p class="lbl" style="margin-top:6px">Add a few expenses and this page will show your spending pace, trends and habits. Everything is calculated on your phone.</p></div>';
-  const sp=sum(cur,t=>t.amt),prvSame=prv.filter(t=>t.d<lastA+days*D),sameP=sum(prvSame,t=>t.amt),lastTot=sum(prv,t=>t.amt);
-  const avg=sp/days,proj=avg*tot,inc=Math.max(carryO(0),0)+totO('in',0);
+  const sp=sum(cur,t=>t.amt),prvSame=prv.filter(t=>t.d<lastA+days*D),sameP=sum(prvSame,t=>t.amt);
+  const avg=sp/days,proj=avg*tot;
   const C0=catMap(cur),C1=catMap(prvSame),keys=Object.keys(C0).sort((x,y)=>C0[y]-C0[x]);
   /* headline */
   const dv=sameP?pc(sp,sameP):null;
   let h='<div class="card ihd"><span class="lbl">Spent this month</span><div class="big clay">'+f(sp)+'</div>'+
     '<div class="ihs"><span><i>Daily average</i><b>'+f(Math.round(avg))+'</b></span><span><i>Forecast</i><b>'+f(Math.round(proj))+'</b></span>'+
     '<span><i>vs last month</i><b class="'+(dv==null?'':dv>0?'clay':'sage')+'">'+(dv==null?'n/a':(dv>0?'+':'')+dv+'%')+'</b></span></div></div>';
-  /* highlights */
-  const L1=[];
-  if(dv!=null)L1.push('Spending is <b>'+Math.abs(dv)+'% '+(dv>=0?'higher':'lower')+'</b> than at this point last month ('+f(sp)+' against '+f(sameP)+').');
-  L1.push('At '+f(Math.round(avg))+' a day, you are on course to spend about <b>'+f(Math.round(proj))+'</b> by the end of the month'+(inc>0?', which is '+Math.round(proj/inc*100)+'% of your income.':'.'));
-  const bl=bal();
-  if(avg>0&&bl>0){const dl2=Math.floor(bl/avg);L1.push(dl2>=tot-days?'Your balance covers the rest of this month at the current pace.':'At the current pace your balance lasts about <b>'+dl2+' more day'+(dl2==1?'':'s')+'</b>.')}
-  else if(bl<=0)L1.push('Your balance is <b>'+f(Math.round(bl))+'</b>. Spending is ahead of what you have recorded.');
-  if(keys.length)L1.push('<b>'+sh(keys[0])+'</b> is your largest category at <b>'+Math.round(C0[keys[0]]/sp*100)+'%</b> ('+f(C0[keys[0]])+').');
-  let mv=null;keys.forEach(k=>{if(C1[k]>0){const p=pc(C0[k],C1[k]);if(Math.abs(p)>=15&&C0[k]-C1[k]!=0&&(!mv||Math.abs(C0[k]-C1[k])>Math.abs(C0[mv]-C1[mv])))mv=k}});
-  if(mv)L1.push('<b>'+sh(mv)+'</b> is '+(C0[mv]>C1[mv]?'up':'down')+' <b>'+Math.abs(pc(C0[mv],C1[mv]))+'%</b> compared with the same point last month.');
-  const big=cur.slice().sort((x,y)=>y.amt-x.amt)[0];
-  if(big)L1.push('Largest expense: <b>'+f(big.amt)+'</b>'+(big.note?' ('+sh(big.note)+')':'')+' on '+(['Today','Yesterday'].includes(dl(big.d))?dl(big.d).toLowerCase():dl(big.d))+'.');
-  const st=spentToday();if(st>0)L1.push('Today you have spent '+f(st)+', against a daily average of '+f(Math.round(avg))+'.');
-  const wl=[...cur,...prv,...inO(2).filter(t=>t.type=='out')],wd=Array(7).fill(0),wn=Array(7).fill(0);
-  wl.forEach(t=>{const g=new Date(t.d).getDay();wd[g]+=t.amt;wn[g]++});
-  const wavg=wd.map((v,i)=>v/(Math.max(1,Math.round(wl.length?(Date.now()-Math.min(...wl.map(t=>t.d)))/D/7:1))));
-  if(wl.length>=10){const w=wavg.indexOf(Math.max(...wavg));L1.push('You tend to spend the most on <b>'+WD[w]+'</b>.')}
-  if(inc>0)L1.push(sp<=inc?'You have kept <b>'+Math.round((inc-sp)/inc*100)+'%</b> of your income so far.':'Spending is <b>'+f(sp-inc)+'</b> above your income for this period.');
-  h+=card('Highlights','Plain-language summary','<ul class="il">'+L1.slice(0,7).map(x=>'<li>'+x+'</li>').join('')+'</ul>');
   /* daily chart */
   const bd=Array(tot).fill(0);cur.forEach(t=>{bd[Math.min(tot-1,Math.max(0,Math.floor((t.d-a)/D)))]+=t.amt});
   const mx=Math.max(...bd,avg,1),W=300,H=96,bw=W/tot,ty=Math.min(days-1,tot-1);
@@ -99,22 +80,27 @@ function insv(){
   bd.forEach((v,i)=>{const hh=v/mx*H;if(v>0)sv+='<rect class="'+(i==ty?'ibt':'ib')+'" x="'+(i*bw+1).toFixed(1)+'" y="'+(H-hh).toFixed(1)+'" width="'+Math.max(bw-2,1).toFixed(1)+'" height="'+hh.toFixed(1)+'" rx="2"/>'});
   sv+='<line class="ial" x1="0" x2="300" y1="'+(H-avg/mx*H).toFixed(1)+'" y2="'+(H-avg/mx*H).toFixed(1)+'"/><line class="iax" x1="0" x2="300" y1="'+H+'" y2="'+H+'"/>'+
     '<text class="itx" x="0" y="112">'+new Date(a).getDate()+' '+new Date(a).toLocaleDateString('en',{month:'short'})+'</text><text class="itx" x="300" y="112" text-anchor="end">'+new Date(b).getDate()+' '+new Date(b).toLocaleDateString('en',{month:'short'})+'</text></svg>';
-  h+=card('Daily spending','Dashed line = average',sv);
+  let trends=card('Daily spending','Dashed line shows the average',sv);
   /* categories vs last month */
   const mxc=Math.max(...keys.map(k=>Math.max(C0[k],C1[k]||0)),1);
-  h+=card('Categories','vs same point last month','<div class="icl">'+keys.map(k=>'<div class="icr"><div class="icn"><span><i style="background:'+cc(k)+'"></i>'+sh(k)+'</span><b>'+f(C0[k])+'</b></div><div class="ibr"><i style="width:'+(C0[k]/mxc*100).toFixed(1)+'%;background:'+cc(k)+'"></i></div><div class="ibr p"><i style="width:'+((C1[k]||0)/mxc*100).toFixed(1)+'%"></i></div></div>').join('')+'</div><p class="lbl" style="margin-top:8px">Thick bar: this month. Thin bar: last month.</p>');
+  if(keys.length)h+=card('Categories','vs same point last month','<div class="icl">'+keys.map(k=>'<div class="icr"><div class="icn"><span><i style="background:'+cc(k)+'"></i>'+sh(k)+'</span><b>'+f(C0[k])+'</b></div><div class="ibr"><i style="width:'+(C0[k]/mxc*100).toFixed(1)+'%;background:'+cc(k)+'"></i></div><div class="ibr p"><i style="width:'+((C1[k]||0)/mxc*100).toFixed(1)+'%"></i></div></div>').join('')+'</div><p class="lbl" style="margin-top:8px">Thick bar: this month. Thin bar: last month.</p>');
   /* 6 months */
   const ms=[5,4,3,2,1,0].map(o=>({l:perO(o)[2].toLocaleDateString('en',{month:'short'}),i:totO('in',o),o:totO('out',o)}));
   const mm=Math.max(...ms.map(m=>Math.max(m.i,m.o)),1);
   let tv='<svg viewBox="0 0 300 130" class="isv" role="img" aria-label="Last six months">';
   ms.forEach((m,k)=>{const x=k*50+6,h1=m.i/mm*96,h2=m.o/mm*96;tv+='<rect class="ig" x="'+x+'" y="'+(100-h1).toFixed(1)+'" width="18" height="'+h1.toFixed(1)+'" rx="3"/><rect class="ic2" x="'+(x+20)+'" y="'+(100-h2).toFixed(1)+'" width="18" height="'+h2.toFixed(1)+'" rx="3"/><text class="itx" x="'+(x+19)+'" y="118" text-anchor="middle">'+m.l+'</text>'});
   tv+='<line class="iax" x1="0" x2="300" y1="100" y2="100"/></svg><div class="ilg"><span><i class="g"></i>Income</span><span><i class="c"></i>Spent</span></div>';
-  h+=card('Last 6 months','Income and spending',tv);
+  trends+=card('Last 6 months','Income and spending',tv);
   /* weekdays */
+  const wl=[...cur,...prv,...inO(2).filter(t=>t.type=='out')];
+  const wd=Array(7).fill(0);
+  wl.forEach(t=>{wd[new Date(t.d).getDay()]+=t.amt});
+  const weeks=wl.length?Math.max(1,Math.round((now-wl.reduce((first,t)=>Math.min(first,t.d),now))/D/7)):1;
+  const wavg=wd.map(amount=>amount/weeks);
   if(wl.length>=10){const wm=Math.max(...wavg,1);
-    h+=card('Weekday pattern','Average spending per day','<div class="iwd">'+[1,2,3,4,5,6,0].map(i=>'<div><i style="height:'+Math.max(4,wavg[i]/wm*70).toFixed(0)+'px"></i><span>'+WD[i].slice(0,3)+'</span></div>').join('')+'</div>')}
+    trends+=card('Weekday pattern','Average spending per day','<div class="iwd">'+[1,2,3,4,5,6,0].map(i=>'<div><i style="height:'+Math.max(4,wavg[i]/wm*70).toFixed(0)+'px"></i><span>'+WD[i].slice(0,3)+'</span></div>').join('')+'</div>')}
   /* bank vs cash */
   if(S.split&&sp>0){const bsp=sum(cur.filter(t=>t.acc=='b'),t=>t.amt),bp=Math.round(bsp/sp*100);
-    h+=card('Paid from','This month','<div class="ibr" style="height:12px"><i style="width:'+bp+'%;background:var(--brass)"></i></div><div class="icn" style="margin-top:8px"><span>Bank '+bp+'%</span><b>Cash '+(100-bp)+'%</b></div>')}
-  return h;
+    trends+=card('Paid from','This month','<div class="ibr" style="height:12px"><i style="width:'+bp+'%;background:var(--brass)"></i></div><div class="icn" style="margin-top:8px"><span>Bank '+bp+'%</span><b>Cash '+(100-bp)+'%</b></div>')}
+  return h+'<details class="card insight-details"><summary>Spending trends</summary>'+trends+'</details>';
 }

@@ -61,7 +61,7 @@ draw=function(){
   }
   if(o.dt&&o.sv!='Transfer'){
     if(!o.dv)o.dv=ymd(Date.now());
-    h+='<div class="sl">Date</div><input type="date" id="dtI" value="'+sh(o.dv)+'" min="'+ymd(minD())+'" max="'+ymd(Date.now())+'">';
+    h+='<input type="date" id="dtI" aria-label="Entry date" value="'+sh(o.dv)+'" min="'+ymd(minD())+'" max="'+ymd(Date.now())+'">';
   }
   if(h)p.insertAdjacentHTML('beforebegin','<div class="xtra">'+h+'</div>');
 };

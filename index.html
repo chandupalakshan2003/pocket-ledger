@@ -2,12 +2,12 @@
 <html lang="en"><head><meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>Pocket Ledger</title>
-<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src https://fonts.gstatic.com; img-src 'self' data: blob:; connect-src 'self'; object-src 'none'; base-uri 'none'; form-action 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src https://fonts.gstatic.com; img-src 'self' data: blob:; connect-src 'self' https://formspree.io; object-src 'none'; base-uri 'none'; form-action 'none'">
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link id="fnt" href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,400;9..144,600&family=Manrope:wght@400;500;600;700&display=swap" rel="stylesheet" media="print">
 <link rel="stylesheet" href="css/app.css"><link rel="manifest" href="manifest.json"><meta name="theme-color" content="#060908"><link rel="icon" href="icon.svg"></head><body>
 <div id="app"><div id="toast"><span id="tt"></span><button id="tu">Undo</button></div>
 <header id="hd"><div class="hl"><button class="pill" id="back" style="display:none">‹</button><span id="av"></span><h1 id="ht">Pocket Ledger</h1></div><div class="hr"><button class="pill" id="per"></button><button class="pill ic" id="gear" aria-label="Settings"><svg viewBox="0 0 24 24"><path d="M4 7h9M19 7h1M4 17h3M13 17h7"/><circle cx="16" cy="7" r="2.5"/><circle cx="10" cy="17" r="2.5"/></svg></button></div></header><main id="main"></main>
-<nav id="nav"><i class="ind" id="ind"></i></nav>
+<nav id="nav" aria-label="Main navigation"></nav>
 <div id="dim"></div><div id="sheet"></div><div id="sp"><svg viewBox="0 0 120 70"><path class="t" d="M10 62A50 50 0 0 1 110 62"/><path class="a" pathLength="100" d="M10 62A50 50 0 0 1 110 62"/><circle class="c" cx="60" cy="62" r="4"/></svg><b>Pocket Ledger</b><small>Your money, calmly.</small></div></div>
 <div id="upd"><span>New version ready</span><button id="updb">Refresh</button></div><script src="js/version.js"></script><script src="js/boot.js"></script><script src="js/storage.js"></script><script src="js/app.js"></script><script src="js/money.js"></script><script src="js/extras.js"></script><script src="js/ui.js"></script><script src="js/planning.js"></script><script src="js/safe.js"></script></body></html>

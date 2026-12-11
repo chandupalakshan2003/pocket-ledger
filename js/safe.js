@@ -194,7 +194,7 @@ function onboard(done){
 }
 function policy(done){
   gate('<div class="gh"><b class="gt">Privacy Policy</b><p class="lbl">Please read and accept to continue.</p></div>'+
-    '<ul class="gl"><li>Your data is stored only on your device. There is no account, advertising or tracking.</li><li>The developer does not collect, access or sell your data.</li><li>Backups are files that you create and store yourself.</li></ul>'+
+    '<ul class="gl"><li>Your data is stored only on your device. There is no account, advertising or tracking.</li><li>Optional feedback sends the message you enter to the developer via Formspree.</li><li>Backups are files that you create and store yourself.</li></ul>'+
     '<p class="lbl gp">Read the full '+POL+'.</p>'+
     '<button class="btn" data-a="ok">Accept and continue</button><button class="btn ghost" data-a="no">Not now</button>');
   acts={ok:()=>{S.pol=self.POLICY_VER;persist();done()},no:()=>{
@@ -208,6 +208,45 @@ function wnew(done){
     '<ul class="gl">'+self.WHATS_NEW.map(x=>'<li>'+sh(x)+'</li>').join('')+'</ul><button class="btn" data-a="ok">Got it</button>');
   acts={ok:()=>{S.seen=self.APP_VER;persist();ungate();done&&done()}};
 }
+
+function feedbackCard(){
+  const enabled=/^[a-z0-9]+$/i.test(self.FEEDBACK_FORM_ID);
+  return '<details class="card insight-details" id="feedback"><summary>Send feedback</summary>'+
+    '<form id="feedbackForm" class="plan-form">'+
+    '<p class="lbl">Report a problem, suggest an improvement, or leave a review. Send only what you want to share with the developer.</p>'+
+    '<label>Feedback type<select name="type"><option>Problem report</option><option>Suggestion</option><option>Review</option><option>Privacy question</option><option>Other</option></select></label>'+
+    '<label>Message<textarea name="message" rows="4" maxlength="2000" required></textarea></label>'+
+    '<label>Your email (optional, for a reply)<input type="email" name="email" maxlength="254"></label>'+
+    '<button class="btn" type="submit"'+(enabled?'':' disabled')+'>Send feedback</button>'+
+    '<p class="lbl feedback-status" role="status">'+(enabled?'':'Feedback is currently unavailable.')+'</p></form></details>';
+}
+M.addEventListener('submit',async event=>{
+  const form=event.target;
+  if(form.id!=='feedbackForm')return;
+  event.preventDefault();
+  const button=form.querySelector('button[type="submit"]'),status=form.querySelector('[role="status"]');
+  if(button.disabled||!/^[a-z0-9]+$/i.test(self.FEEDBACK_FORM_ID))return;
+  const fields=new FormData(form),message=fields.get('message').trim();
+  if(!message){status.textContent='Enter a message to send.';return;}
+  fields.set('message',message);
+  if(!fields.get('email'))fields.delete('email');
+  fields.set('app_version',self.APP_VER);
+  button.disabled=true;
+  status.textContent='Sending...';
+  try{
+    const response=await fetch('https://formspree.io/f/'+self.FEEDBACK_FORM_ID,{
+      method:'POST',headers:{Accept:'application/json'},body:fields,
+      credentials:'omit',referrerPolicy:'no-referrer'
+    });
+    if(!response.ok)throw Error('Feedback submission failed');
+    form.reset();
+    status.textContent='Feedback sent. Thank you.';
+  }catch{
+    status.textContent='Could not confirm delivery. Check your connection and try again.';
+  }finally{
+    button.disabled=false;
+  }
+});
 
 /* ---------- settings cards (inserted into Settings by app.js) ---------- */
 function xs(){
@@ -223,7 +262,7 @@ function xs(){
     '<p class="lbl" style="margin-top:8px">Clearing Chrome’s data or uninstalling erases the app’s data. A backup file kept outside the browser (Drive, Files, WhatsApp) is the only protection.</p></div>'+
     card+'<span class="lbl">About</span><p class="lbl" style="margin:6px 0 10px">Pocket Ledger v'+sh(self.APP_VER)+'</p>'+
     '<div style="display:flex;gap:8px;flex-wrap:wrap"><button class="btn ghost" id="wn">What’s new</button><a class="btn ghost" style="text-decoration:none" href="privacy.html" target="_blank" rel="noopener">Privacy Policy</a></div>'+
-    '<p class="lbl" style="margin-top:10px">Questions: '+sh(self.CONTACT)+'</p></div>';
+    '</div>'+feedbackCard();
 }
 document.addEventListener('click',e=>{
   const id0=e.target.id;
@@ -280,7 +319,13 @@ function start(){
   const next=()=>{
     const s=q.shift();
     if(s)return s(next);
-    ungate();if(!openQuickAdd())setTimeout(chk,300);setTimeout(nudge,1500);
+    ungate();
+    if(location.hash==='#feedback'){
+      S.prev=0;S.tab=4;render();
+      const feedback=$('#feedback');
+      if(feedback){feedback.open=true;feedback.scrollIntoView({block:'start'});}
+    }else if(!openQuickAdd())setTimeout(chk,300);
+    setTimeout(nudge,1500);
   };
   render();
   next();

@@ -128,9 +128,9 @@ function debtReminder(){
 }
 function netWorthPanel(){
   const funds=bal(),receivable=sum(S.debts.filter(x=>x.dir==='lent'),left),payable=sum(S.debts.filter(x=>x.dir==='borrowed'),left);
-  return panel('Net worth', '<div class="big">'+f(funds+receivable-payable)+'</div>'+
-    (S.split?'<p>Bank '+f(bank())+' · Cash '+f(funds-bank())+'</p>':'<p>Available balance '+f(funds)+'</p>')+
-    '<p>Owed to you '+f(receivable)+' · You owe '+f(payable)+'</p>');
+  return '<details class="card insight-details"><summary>Net worth <strong>'+f(funds+receivable-payable)+'</strong></summary>'+
+    '<div class="lbl">'+(S.split?'<p>Bank '+f(bank())+' · Cash '+f(funds-bank())+'</p>':'<p>Available balance '+f(funds)+'</p>')+
+    '<p>Owed to you '+f(receivable)+' · You owe '+f(payable)+'</p></div></details>';
 }
 function matchingEntries(filters){
   const query=(filters.query||'').trim().toLowerCase();
@@ -140,15 +140,6 @@ function matchingEntries(filters){
       (!filters.category||category===filters.category)&&(!filters.from||day>=filters.from)&&(!filters.to||day<=filters.to)&&
       (!filters.min||value>=Number(filters.min))&&(!filters.max||value<=Number(filters.max));
   }).sort((a,b)=>b.d-a.d);
-}
-function searchPanel(){
-  const categories=[...new Set([...categoryList('out'),...categoryList('in'),...S.tx.map(ck)])].sort();
-  return panel('Find entries','<form id="entrySearch" class="plan-form"><label>Search<input name="query" type="search" placeholder="Note or category"></label>'+
-    '<label>Category<select name="category"><option value="">All categories</option>'+
-    categories.map(x=>'<option>'+sh(x)+'</option>').join('')+'</select></label>'+
-    '<div class="plan-pair"><label>From<input name="from" type="date"></label><label>Through<input name="to" type="date"></label></div>'+
-    '<div class="plan-pair"><label>Minimum amount<input name="min" type="number" min="0" step=".01"></label><label>Maximum amount<input name="max" type="number" min="0" step=".01"></label></div>'+
-    '<button class="btn" type="submit">Search</button></form><div id="entryMatches" aria-live="polite"></div>');
 }
 function entriesCSV(entries,currency){
   const quote=(value,protect=false)=>{
@@ -275,10 +266,17 @@ draw=function(){
   let fields='';
   if(entry.due)fields+='<label>Due date (optional)<input type="date" id="debtDue" value="'+(validDay(entry.dueDate)?entry.dueDate:'')+'"></label>';
   if(entry.receipt&&entry.sv!=='Transfer'){
-    fields+='<label>Receipt photo (optional)<input type="file" id="receiptPhoto" accept="image/*"></label>'+
+    fields+='<label class="receipt-picker">'+(validReceipt(entry.receiptData)?'Replace receipt':'Attach receipt')+'<input type="file" id="receiptPhoto" accept="image/*"></label>'+
       (validReceipt(entry.receiptData)?'<img class="receipt-preview" alt="Attached receipt" src="'+entry.receiptData+'">'+action('remove-receipt','Remove photo'):'');
   }
   if(fields)pad.insertAdjacentHTML('beforebegin','<div class="plan-form">'+fields+'</div>');
+  if(!entry.dt)return;
+  pad.insertAdjacentHTML('beforebegin','<div class="entry-details"></div>');
+  const details=$('.entry-details');
+  ['#catS','#dtI','.xtra','#txt','.plan-form'].forEach(selector=>{
+    const field=$('#sheet '+selector);
+    if(field&&(selector!=='.xtra'||field.childElementCount))details.append(field);
+  });
 };
 $('#sheet').addEventListener('change',async event=>{
   if(!C)return;
@@ -325,17 +323,9 @@ document.addEventListener('click',event=>{
     const [record]=list.splice(index,1);render();toast('Removed',()=>list.splice(index,0,record));
   }
 });
-M.addEventListener('submit',event=>{
-  if(event.target.id!=='entrySearch')return;
-  event.preventDefault();
-  const filters=Object.fromEntries(new FormData(event.target)),list=matchingEntries(filters);
-  $('#entryMatches').innerHTML='<p class="lbl">'+list.length+' matching entries</p>'+
-    list.map(t=>txRow(t)).join('');
-});
 document.addEventListener('visibilitychange',()=>{
   if(!document.hidden&&postRecurring())render();
 });
-const planSettings=settings,planExpenses=exp,planInsights=insv;
+const planSettings=settings,planInsights=insv;
 settings=()=>planSettings()+planningSettings();
-exp=()=>searchPanel()+planExpenses();
-insv=()=>netWorthPanel()+planInsights();
+insv=()=>planInsights()+netWorthPanel();
