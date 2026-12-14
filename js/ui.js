@@ -1,78 +1,162 @@
-/* Pocket Ledger v1.2 – themes, secondary menu, profile photo. Loaded after app.js, before safe.js. */
+/* UI foundation: shared state, sheets, toast, confirm, back-button handling. */
+import { ic } from './icons.js';
+import { esc } from './core.js';
 
-/* ---------- themes ---------- */
+export const $ = (s, r = document) => r.querySelector(s);
+export const $$ = (s, r = document) => [...r.querySelectorAll(s)];
 
-const lightMQ=window.matchMedia?matchMedia('(prefers-color-scheme: light)'):null;
-function applyTheme(){
-  const h=document.documentElement;
-  const theme=themeChoice(S.theme);
-  h.dataset.theme=theme[0];
-  h.dataset.mode=themeMode(S.mode,theme,lightMQ?.matches);
-  const bg=getComputedStyle(h).getPropertyValue('--bg').trim(),m=document.querySelector('meta[name=theme-color]');
-  if(m&&bg)m.content=bg;
-}
-if(lightMQ&&lightMQ.addEventListener)lightMQ.addEventListener('change',()=>{if(S.mode=='auto')applyTheme()});
+/* Screen state (not saved). */
+export const ui = { tab: 'home', sub: null, arg: null, back: 'home', act: { o: 0, q: '', type: '', cat: '', find: false }, ins: { n: 1 }, plan: { seg: 'lent' }, set: {}, sel: null };
 
-/* ---------- profile photo ---------- */
-const okPic=p=>typeof p=='string'&&p.length<2e5&&/^data:image\/jpeg;base64,[A-Za-z0-9+\/=]+$/.test(p);
-if(!okPic(S.pic))S.pic='';
-function pickPhoto(file){
-  if(!file||!/^image\//.test(file.type))return toast('Please choose a photo');
-  const url=URL.createObjectURL(file),im=new Image();
-  im.onload=()=>{
-    const z=256,c=document.createElement('canvas'),m=Math.min(im.width,im.height);
-    c.width=c.height=z;
-    c.getContext('2d').drawImage(im,(im.width-m)/2,(im.height-m)/2,m,m,0,0,z,z);
-    URL.revokeObjectURL(url);
-    S.pic=c.toDataURL('image/jpeg',.82);persist();toast('Photo updated');render();
-  };
-  im.onerror=()=>{URL.revokeObjectURL(url);toast('Couldn’t read that photo')};
-  im.src=url;
+/* Handlers registered by views/forms: <button data-act="name" data-a="arg"> calls ACT.name(arg, element, event). */
+export const ACT = {};
+let renderFn = () => {};
+export const setRender = f => { renderFn = f; };
+export const render = (keepScroll) => renderFn(keepScroll);
+
+/* Elements can not carry inline styles under our strict CSP, so dynamic sizes/colours use data-* hooks applied here. */
+export function fx(root = document) {
+  root.querySelectorAll('[data-w]').forEach(e => { e.style.width = e.dataset.w + '%'; });
+  root.querySelectorAll('[data-h]').forEach(e => { e.style.height = e.dataset.h + '%'; });
+  root.querySelectorAll('[data-b]').forEach(e => { e.style.bottom = e.dataset.b + '%'; });
+  root.querySelectorAll('[data-bg]').forEach(e => { e.style.setProperty('--c', e.dataset.bg); });
+  root.querySelectorAll('[data-pic]').forEach(e => { if (e.dataset.pic) e.style.backgroundImage = 'url("' + e.dataset.pic + '")'; });
 }
 
-/* ---------- keep nav highlight + avatar in sync after every render ---------- */
-const _cl=close;close=function(){_cl();$('#app').scrollTop=0};
-function uiSync(){
-  $('#app').scrollTop=0;
-  const nd=dueN().length;$('#nav [data-t="6"]').classList.toggle('has-reminders',nd>0);
-  if(S.tab==0&&nd)$('#main').insertAdjacentHTML('afterbegin','<button class="rmd" data-go="6"><b>'+nd+' reminder'+(nd>1?'s':'')+' due</b><span>Open Notes</span></button>');
-  const v=$('#av');
-  if(v){
-    if(okPic(S.pic)&&S.tab==0){v.textContent='';v.style.backgroundImage='url("'+S.pic+'")';v.classList.add('pic')}
-    else{v.style.backgroundImage='';v.classList.remove('pic')}
-  }
+/* ---------- toast ---------- */
+let toastT = 0, toastUndo = null;
+export function toast(msg, undo, ms) {
+  const t = $('#toast'); toastUndo = undo || null;
+  t.innerHTML = '<span>' + esc(msg) + '</span>' + (undo ? '<button type="button" data-toast-undo>Undo</button>' : '');
+  t.classList.add('on'); clearTimeout(toastT);
+  toastT = setTimeout(() => t.classList.remove('on'), ms || (undo ? 6000 : 2600));
 }
-const _rd2=render;
-render=function(a){_rd2(a);uiSync()};
-
-/* ---------- Settings cards: Profile + Appearance ---------- */
-function xa(){
-  const card='<div class="card" style="margin-top:12px">',pic=okPic(S.pic);
-  const ini=S.name?S.name.trim().charAt(0).toUpperCase():'👤';
-  const cur=themeChoice(S.theme);
-  return card+'<span class="lbl">Profile</span><div class="pfr"><div class="pfa"'+(pic?' style="background-image:url(\''+S.pic+'\');color:transparent"':'')+'>'+sh(ini)+'</div>'+
-    '<div style="display:flex;gap:8px;flex-wrap:wrap"><button class="btn ghost" id="pfPick">'+(pic?'Change photo':'Add photo')+'</button>'+(pic?'<button class="btn ghost" id="pfDel">Remove</button>':'')+'</div></div>'+
-    '<input type="file" id="pf" accept="image/*" hidden><p class="lbl" style="margin-top:10px">Your photo stays on this phone.</p></div>'+
-    card+'<span class="lbl">Appearance</span><div class="seg" style="margin:10px 0 4px">'+
-    [['theme','Theme'],['auto','Auto'],['light','Light'],['dark','Dark']].map(k=>'<button data-md="'+k[0]+'" class="'+(S.mode==k[0]?'on':'')+'">'+k[1]+'</button>').join('')+'</div>'+
-    '<div class="thm" role="group" aria-label="Theme">'+THEMES.map(([id,name])=>{
-      return '<button type="button" data-th="'+id+'" aria-pressed="'+(cur[0]===id)+'"><i aria-hidden="true" data-palette="'+id+'"></i>'+name+'</button>';
-    }).join('')+'</div>'+
-    '<p class="lbl">Theme: '+sh(cur[1])+(S.mode=='auto'?' · follows your phone’s light/dark setting':'')+'</p></div>';
-}
-document.addEventListener('click',e=>{
-  const t=e.target,id0=t.id;
-  if(id0=='pfPick')$('#pf').click();
-  else if(id0=='pfDel'){S.pic='';persist();render()}
-  else if(t.closest('button[data-th]')){
-    S.theme=t.closest('button[data-th]').dataset.th;
-    S.mode='theme';
-    applyTheme();persist();render();
-    document.querySelector('button[data-th="'+S.theme+'"]')?.focus({preventScroll:true});
-  }
-  else if(t.closest&&t.closest('[data-go]')){go(+t.closest('[data-go]').dataset.go)}
-  else if(t.dataset&&t.dataset.md){S.mode=t.dataset.md;applyTheme();persist();render()}
+document.addEventListener('click', e => {
+  if (e.target.closest('[data-toast-undo]')) { const f = toastUndo; toastUndo = null; $('#toast').classList.remove('on'); if (f) f(); }
 });
-document.addEventListener('change',e=>{
-  if(e.target.id=='pf'){pickPhoto(e.target.files[0]);e.target.value=''}
+
+/* ---------- sheets ---------- */
+let sheetOpen = false, sheetHist = false, ignorePop = 0, pendingPush = false, lastFocus = null, onClose = null, subHist = 0;
+const inertTargets = () => $$('#view, #nav, #top');
+export const isSheetOpen = () => sheetOpen;
+
+export function openSheet(html, opts = {}) {
+  const s = $('#sheet');
+  s.className = 'sheet ' + (opts.cls || '') + (sheetOpen ? ' on' : '');
+  s.innerHTML = '<div class="grab" data-grab><i></i></div><div class="sheet-body">' + html + '</div>';
+  s.style.transform = '';
+  fx(s);
+  if (!sheetOpen) {
+    lastFocus = document.activeElement; sheetOpen = true; onClose = opts.onClose || null;
+    inertTargets().forEach(e => e.setAttribute('inert', ''));
+    $('#scrim').classList.add('on'); s.classList.add('on');
+    if (ignorePop) pendingPush = true; else { history.pushState({ sheet: 1 }, ''); sheetHist = true; }
+  } else if (opts.onClose) onClose = opts.onClose;
+  s.setAttribute('aria-label', opts.label || 'Dialog');
+  s.scrollTop = 0;
+  const f = $('[autofocus]', s) || null;
+  if (f) setTimeout(() => f.focus({ preventScroll: true }), 60); else s.focus({ preventScroll: true });
+}
+function closeDom() {
+  if (!sheetOpen) return;
+  sheetOpen = false;
+  const s = $('#sheet'); s.classList.remove('on'); $('#scrim').classList.remove('on'); s.style.transform = '';
+  inertTargets().forEach(e => e.removeAttribute('inert'));
+  const cb = onClose; onClose = null;
+  setTimeout(() => { if (!sheetOpen) s.innerHTML = ''; }, 260);
+  if (lastFocus && document.contains(lastFocus)) lastFocus.focus({ preventScroll: true });
+  if (cb) cb();
+}
+export function closeSheet() {
+  if (!sheetOpen) return;
+  closeDom();
+  if (sheetHist) { sheetHist = false; ignorePop++; history.back(); }
+}
+export const sheetBody = () => $('#sheet .sheet-body');
+
+/* ---------- sub pages ---------- */
+export function push(sub, arg) {
+  if (ui.sub) { ui.parent = ui.sub; ui.sub = sub; ui.arg = arg; render(); return; }
+  ui.back = ui.tab; ui.sub = sub; ui.arg = arg; subHist = 1; history.pushState({ sub: 1 }, ''); render();
+}
+export function pop() { if (ui.parent) { ui.sub = ui.parent; ui.parent = null; render(); return; } if (ui.sub && subHist) history.back(); else if (ui.sub) { ui.sub = null; render(); } }
+
+addEventListener('popstate', () => {
+  if (ignorePop) {
+    ignorePop--;
+    if (!ignorePop && pendingPush) { pendingPush = false; history.pushState({ sheet: 1 }, ''); sheetHist = true; }
+    return;
+  }
+  if (sheetOpen) { sheetHist = false; closeDom(); return; }
+  if (ui.sub) { ui.sub = null; ui.parent = null; subHist = 0; render(); }
 });
+
+/* ---------- drag to dismiss ---------- */
+let gy = null;
+document.addEventListener('pointerdown', e => {
+  const g = e.target.closest('[data-grab]'); if (!g) return;
+  gy = e.clientY; $('#sheet').style.transition = 'none'; g.setPointerCapture(e.pointerId);
+});
+document.addEventListener('pointermove', e => { if (gy != null) $('#sheet').style.transform = 'translateY(' + Math.max(0, e.clientY - gy) + 'px)'; });
+document.addEventListener('pointerup', e => {
+  if (gy == null) return; const d = e.clientY - gy; gy = null; const s = $('#sheet'); s.style.transition = '';
+  if (d > 90) closeSheet(); else s.style.transform = '';
+});
+document.addEventListener('keydown', e => { if (e.key === 'Escape' && sheetOpen) closeSheet(); });
+document.addEventListener('click', e => { if (e.target.id === 'scrim') closeSheet(); });
+
+/* ---------- confirm ---------- */
+export function confirmBox({ title, body = '', cta = 'Confirm', danger = false, cancel = 'Cancel' }) {
+  return new Promise(res => {
+    let done = false;
+    const fin = v => { if (done) return; done = true; res(v); };
+    ACT.cfmYes = () => { fin(true); closeSheet(); };
+    ACT.cfmNo = () => { closeSheet(); };
+    openSheet('<div class="cfm"><h2>' + esc(title) + '</h2>' + (body ? '<p>' + esc(body) + '</p>' : '') +
+      '<button class="btn ' + (danger ? 'danger' : 'primary') + '" data-act="cfmYes" autofocus>' + esc(cta) + '</button><button class="btn quiet" data-act="cfmNo">' + esc(cancel) + '</button></div>',
+      { cls: 'small', label: title, onClose: () => fin(false) });
+  });
+}
+
+/* ---------- generic form sheet ----------
+   fields: [{name,label,type:'text'|'number'|'date'|'select'|'area'|'toggle'|'chips'|'password'|'note', value, options:[[v,label]], hint, ...}] */
+export function fieldHtml(f) {
+  const id = 'f_' + f.name, v = f.value ?? '';
+  if (f.type === 'note') return '<p class="hint">' + f.html + '</p>';
+  if (f.type === 'toggle') return '<label class="tgl"><input type="checkbox" name="' + f.name + '"' + (v ? ' checked' : '') + '><i></i><span>' + esc(f.label) + (f.hint ? '<small>' + esc(f.hint) + '</small>' : '') + '</span></label>';
+  if (f.type === 'chips') return '<div class="fld"><span class="fl">' + esc(f.label) + '</span><div class="seg" role="group">' + f.options.map(([o, l]) => '<button type="button" class="' + (o == v ? 'on' : '') + (l[0] === '@' ? ' ico' : '') + '" data-chip="' + f.name + '" data-v="' + esc(o) + '" aria-pressed="' + (o == v) + '"' + (l[0] === '@' ? ' aria-label="' + esc(o) + '"' : '') + '>' + (l[0] === '@' ? ic(l.slice(1)) : esc(l)) + '</button>').join('') + '</div><input type="hidden" name="' + f.name + '" value="' + esc(v) + '"></div>';
+  let inner;
+  if (f.type === 'select') inner = '<select id="' + id + '" name="' + f.name + '">' + f.options.map(([o, l]) => '<option value="' + esc(o) + '"' + (o == v ? ' selected' : '') + '>' + esc(l) + '</option>').join('') + '</select>';
+  else if (f.type === 'area') inner = '<textarea id="' + id + '" name="' + f.name + '" rows="' + (f.rows || 3) + '" maxlength="' + (f.max || 200) + '"' + (f.ph ? ' placeholder="' + esc(f.ph) + '"' : '') + '>' + esc(v) + '</textarea>';
+  else if (f.type === 'number') inner = '<input id="' + id + '" name="' + f.name + '" type="text" inputmode="decimal" autocomplete="off" maxlength="12" value="' + esc(v) + '"' + (f.ph ? ' placeholder="' + esc(f.ph) + '"' : '') + '>';
+  else if (f.type === 'date') inner = '<input id="' + id + '" name="' + f.name + '" type="date" value="' + esc(v) + '"' + (f.min ? ' min="' + f.min + '"' : '') + (f.max ? ' max="' + f.max + '"' : '') + '>';
+  else inner = '<input id="' + id + '" name="' + f.name + '" type="' + (f.type === 'password' ? 'password' : 'text') + '" maxlength="' + (f.max || 40) + '" autocomplete="' + (f.type === 'password' ? 'off' : 'off') + '" value="' + esc(v) + '"' + (f.ph ? ' placeholder="' + esc(f.ph) + '"' : '') + (f.list ? ' list="' + f.list + '"' : '') + '>';
+  return '<label class="fld" for="' + id + '"><span class="fl">' + esc(f.label) + '</span>' + inner + (f.hint ? '<small class="fh">' + esc(f.hint) + '</small>' : '') + '</label>';
+}
+export function formSheet({ title, sub = '', fields, cta = 'Save', submit, extra = '', onChange, cls = '' }) {
+  openSheet('<form class="form" novalidate><h2>' + esc(title) + '</h2>' + (sub ? '<p class="subt">' + sub + '</p>' : '') + fields.map(fieldHtml).join('') +
+    '<p class="err" role="alert"></p><div class="actions"><button type="button" class="btn quiet" data-act="closeSheet">Cancel</button><button class="btn primary" type="submit">' + esc(cta) + '</button></div>' + extra + '</form>',
+    { cls, label: title });
+  const form = $('#sheet form');
+  const first = $('input:not([type=hidden]):not([type=checkbox]), textarea', form); if (first && !first.value) first.setAttribute('autofocus', '');
+  form.addEventListener('click', e => {
+    const c = e.target.closest('[data-chip]'); if (!c) return;
+    $$('[data-chip="' + c.dataset.chip + '"]', form).forEach(b => { b.classList.toggle('on', b === c); b.setAttribute('aria-pressed', b === c); });
+    form.elements[c.dataset.chip].value = c.dataset.v; if (onChange) onChange(form, c.dataset.chip);
+  });
+  form.addEventListener('change', e => { if (onChange && e.target.name) onChange(form, e.target.name); });
+  form.addEventListener('submit', async e => {
+    e.preventDefault();
+    const data = {}; new FormData(form).forEach((v, k) => { data[k] = v; });
+    fields.forEach(f => { if (f.type === 'toggle') data[f.name] = form.elements[f.name].checked; });
+    const btn = $('button[type=submit]', form); btn.disabled = true;
+    let r; try { r = await submit(data, form); } catch (x) { r = 'Something went wrong. Please try again.'; console.error(x); }
+    btn.disabled = false;
+    if (typeof r === 'string' && r) { $('.err', form).textContent = r; $('.err', form).classList.add('on'); return; }
+    closeSheet();
+  });
+  return form;
+}
+ACT.closeSheet = () => closeSheet();
+export const money = v => { const n = parseFloat(String(v).replace(/,/g, '')); return Number.isFinite(n) ? Math.round(n * 100) / 100 : NaN; };
+export { ic, esc };
