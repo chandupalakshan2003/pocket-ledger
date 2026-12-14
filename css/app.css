@@ -163,7 +163,7 @@ html[data-mode=light] #dim{background:rgba(30,35,32,.35)}
 
 html[data-theme=classic][data-mode=light]{--bg:#f4efe3;--bgr:244,239,227;--ink:#1f2a24;--mut:#69726a;--brass:#8a6a1f;--ar:138,106,31;--a1:#d8b25a;--a2:#9a7424;--on:#fff;--sage:#2f7a55;--sr:47,122,85;--clay:#bf5238;--cr:191,82,56}
 
-
+#per,#gear{display:none!important}
 
 /* ===== v1.2 profile photo & appearance ===== */
 #av.pic{background-size:cover;background-position:center;color:transparent}
@@ -454,6 +454,28 @@ html[data-theme]:not([data-theme=classic]) .gauge-tip{
 }
 
 
+#nav {
+  width:min(calc(100% - 28px),490px);
+  inset-inline:0;
+  margin-inline:auto;
+  bottom:calc(15px + env(safe-area-inset-bottom,0px));
+  flex-direction:column;
+  border-radius:28px;
+}
+#nav .nav-primary,#nav .nav-secondary {display:flex; align-items:center; gap:2px}
+#nav .nav-secondary {border-top:1px solid var(--bd); padding-top:3px}
+#nav .nav-secondary button {min-height:44px; padding:4px 0}
+#nav .nav-secondary svg {width:18px; height:18px}
+#nav .has-reminders::after {content:""; position:absolute; top:4px; left:calc(50% + 8px); width:7px; height:7px; border-radius:50%; background:var(--clay)}
+#nav button {min-width:0; min-height:48px; border-radius:999px}
+#nav button.on {background:rgba(var(--ar),.15); box-shadow:inset 0 0 0 1px rgba(var(--ar),.35)}
+#nav .plus span {width:54px; height:54px; transform:translateY(-9px)}
+#nav .plus:active span {transform:translateY(-9px) scale(.9)}
+html[data-mode=light] #nav {background:#111e34; color:#fff; box-shadow:0 10px 24px rgba(17,30,52,.24)}
+html[data-mode=light] #nav button {color:#e7edf7}
+html[data-mode=light] #nav button.on {color:#fff; background:#1762d9; box-shadow:none}
+#nav :focus-visible {outline:2px solid var(--brass); outline-offset:2px}
+#main {padding-bottom:calc(157px + env(safe-area-inset-bottom,0px))}
 .insight-details summary {cursor:pointer; font-weight:700}
 .insight-details summary strong {float:right; color:var(--brass); margin-left:8px}
 .insight-details .ic {margin:14px 0 0; padding:12px 0 0; border:0; border-top:1px solid var(--bd); border-radius:0; background:none; box-shadow:none}
