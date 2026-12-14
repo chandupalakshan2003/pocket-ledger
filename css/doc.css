@@ -1,0 +1,8 @@
+:root{--bg:#EBF0EC;--ink:#10241E;--mut:#56675F;--acc:#0E5A45;--line:#D8E1DB}
+@media(prefers-color-scheme:dark){:root{--bg:#08171A;--ink:#E4F0EB;--mut:#93ABA3;--acc:#5FD3A8;--line:#1F3A3F}}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.65 "Instrument Sans",system-ui,sans-serif}
+main{max-width:660px;margin:auto;padding:32px 22px 72px}
+h1{font:700 32px/1.15 "Bricolage Grotesque",system-ui,sans-serif;letter-spacing:-.02em;margin:0 0 4px}
+h2{font:650 18px "Bricolage Grotesque",system-ui,sans-serif;margin:30px 0 6px}
+p,li{color:var(--ink)}li{margin:5px 0}.m{color:var(--mut);font-size:14px}a{color:var(--acc);font-weight:600}
+.box{border:1px solid var(--line);border-radius:16px;padding:6px 18px;margin:18px 0}
